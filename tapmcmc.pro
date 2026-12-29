@@ -470,8 +470,16 @@ pro tapmcmc::likelihood,current=current,new=new,pass=pass,setchain=setchain
         
         if (where(transit.params.prior[0] eq 1))[0] ne -1 then begin
            these = where(transit.params.prior[0] eq 1)
-           for j=0,n_elements(these)-1,1 do likelihood -= ((params[these[j]]-transit.params[these[j]].prior[1])^2d0/(2*(transit.params[these[j]].prior[2])^2d0))
+           for j=0,n_elements(these)-1,1 do begin
+              ;; a parameter linked between transits (same set) is a single
+              ;; parameter, and newlink sums the likelihoods of all transits
+              ;; in the set.  Apply its penalty only once per set: in the
+              ;; first transit of the set that has the penalty enabled.
+              firstinset = (where(((*self.sets)[*,these[j]] eq (*self.sets)[i,these[j]]) and ((*self.prior)[*,these[j]] eq 1)))[0]
+              if firstinset eq i then likelihood -= ((params[these[j]]-transit.params[these[j]].prior[1])^2d0/(2*(transit.params[these[j]].prior[2])^2d0))
+           endfor
            these = 0L
+           firstinset = 0L
         endif
      endif else likelihood = 0d0 ;; this parameter for this transit did not pass, automatic fail, likelihood = 0
      
